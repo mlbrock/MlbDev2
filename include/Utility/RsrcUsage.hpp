@@ -185,7 +185,7 @@ struct API_UTILITY RsrcUsage {
 		RsrcUsageEmptyFormatNull = 2,
 		RsrcUsageEmptyFormatSkip = 3
 	};
-	RsrcUsage(bool get_now_flag = false);
+	explicit RsrcUsage(bool get_now_flag = false);
 
 	RsrcUsage(const RsrcUsage &other);
 	RsrcUsage & operator = (const RsrcUsage &other);
