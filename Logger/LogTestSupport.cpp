@@ -369,3 +369,227 @@ LogInfo    << std::string("std::string(hello, world)") << std::endl;
 
 } // namespace MLB
 
+// ////////////////////////////////////////////////////////////////////////////
+// ****************************************************************************
+// ****************************************************************************
+// ****************************************************************************
+// ////////////////////////////////////////////////////////////////////////////
+
+#ifdef TEST_MAIN
+
+#include <Utility/CriticalEventHandler.hpp>
+#include <Utility/CurrentPath.hpp>
+#include <Utility/GetCmdLineHelp.hpp>
+#include <Utility/GetEnvironment.hpp>
+#include <Utility/HostName.hpp>
+#include <Utility/PathNameGetFileName.hpp>
+#include <Utility/ProcessId.hpp>
+#include <Utility/RsrcUsage.hpp>
+#include <Utility/UserName.hpp>
+
+namespace {
+
+// ////////////////////////////////////////////////////////////////////////////
+std::string CreateLogFileName(const std::string &base_name,
+	const MLB::Utility::TimeSpec &start_time)
+{
+	using namespace MLB::Utility;
+
+	std::string dt(start_time.ToString());
+	std::string log_file_name(std::string("APP_LOG.") +
+		std::string((base_name.empty()) ? "TestLogFile" : base_name) + "." +
+		GetHostNameShort() + "." +
+		GetCurrentUserName() + "." +
+		dt.substr( 0, 4) + dt.substr( 5, 2) + dt.substr( 8, 2) + "_" +
+		dt.substr(11, 2) + dt.substr(14, 2) + dt.substr(17, 2) + "_" +
+		dt.substr(20) + ".log");
+
+	return(log_file_name);
+}
+// ////////////////////////////////////////////////////////////////////////////
+
+// ////////////////////////////////////////////////////////////////////////////
+std::string CenterForLogSep(const char *log_text)
+{
+	using namespace MLB::Utility;
+
+	std::string tmp_text(
+		Length_TimeSpec + 1 + LogLevelTextMaxLength + 1 + 11 + 1, ' ');
+
+	if (log_text && *log_text) {
+		std::size_t log_text_length = ::strlen(log_text);
+		if (log_text_length >= 80)
+			tmp_text += std::string(log_text, 80);
+		else {
+			std::size_t pad_length = (80 - log_text_length) / 2;
+			tmp_text += std::string(pad_length, ' ') + log_text;
+		}
+	}
+
+	return(tmp_text);
+}
+// ////////////////////////////////////////////////////////////////////////////
+
+// ////////////////////////////////////////////////////////////////////////////
+void LogFileStart(int argc, char **argv, const std::string &log_file_name,
+	const MLB::Utility::TimeSpec &start_time)
+{
+	using namespace MLB::Utility;
+
+	LogInfo.LogSeparator('*');
+	LogInfo.LogSeparator('*');
+	LogInfo.LogLiteral(CenterForLogSep("S T A R T   O F   L O G   F I L E"));
+	LogInfo.LogSeparator('*');
+	LogInfo.LogSeparator('*');
+
+	LogInfo.LogSeparator('=');
+	LogInfo.LogLiteral(std::string(
+		Length_TimeSpec + 1 + LogLevelTextMaxLength + 1 + 11 + 1, ' ') +
+		"Starting Log File: " + log_file_name);
+	LogInfo.LogSeparator('=');
+
+	LogInfo.LogSeparator('=');
+	LogInfo << "Start Time: " << start_time << " GMT/UTC --- " <<
+		start_time.ToStringLocal() << " Local Time\n";
+	LogInfo.LogSeparator('=');
+
+	LogInfo.LogSeparator('=');
+	LogInfo << "Process Id       : " << CurrentProcessId() << '\n';
+	LogInfo << "User Name        : " << GetCurrentUserName() << '\n';
+	LogInfo << "Host Name        : " << GetHostNameShort() <<
+		" (" << GetHostName() << ")\n";
+	LogInfo << "Current Directory: " << GetCurrentPath() << '\n';
+	LogInfo.LogSeparator('=');
+
+	LogInfo.LogSeparator('=');
+	LogInfo << "Command Line:\n";
+	LogInfo.LogSeparator('-');
+	for (int arg_idx = 0; arg_idx < argc; ++arg_idx)
+		LogInfo << ((arg_idx) ? " " : "") << argv[arg_idx];
+	LogInfo << '\n';
+	LogInfo.LogSeparator('-');
+	for (int arg_idx = 0; arg_idx < argc; ++arg_idx)
+		LogInfo << std::setw(5) << arg_idx << ": " << argv[arg_idx] << '\n';
+
+	LogInfo.LogSeparator('=');
+	LogInfo << "Environment Variables:\n";
+	LogInfo.LogSeparator('-');
+	EnvElementSet env_set(EnvpListToEnvElementSet(GetEnvironment()));
+	std::size_t   max_name_length = 0;
+	for (const auto &this_env : env_set)
+		max_name_length = std::max(max_name_length, this_env.env_name_.size());
+	for (const auto &this_env : env_set)
+		LogInfo << std::left << std::setw(max_name_length) <<
+			this_env.env_name_ << ": " << this_env.env_value_ << '\n';
+	LogInfo.LogSeparator('=');
+}
+// ////////////////////////////////////////////////////////////////////////////
+
+// ////////////////////////////////////////////////////////////////////////////
+void LogFileEnd(const MLB::Utility::RsrcUsage &start_rusage,
+	const std::string &log_file_name, const MLB::Utility::TimeSpec &start_time)
+{
+	using namespace MLB::Utility;
+
+	LogInfo.LogSeparator('=');
+	LogInfo << "Resource Usage:\n";
+	LogInfo.LogSeparator('-');
+	RsrcUsage end_rusage(true);
+	LogInfo <<
+		start_rusage.GetRsrcUsageDelta(end_rusage).ToStringLines() << '\n';
+	LogInfo.LogSeparator('=');
+
+	LogInfo.LogSeparator('=');
+	LogInfo << "Start Time: " << start_time << " GMT/UTC --- " <<
+		start_time.ToStringLocal() << " Local Time\n";
+	TimeSpec end_time;
+	end_time.SetToNow();
+	LogInfo << "End Time  : " << end_time << " GMT/UTC --- " <<
+		end_time.ToStringLocal() << " Local Time\n";
+	LogInfo << "Total Time:     " <<
+		start_time.GetDifferenceAbs(end_time).ToStringInterval() <<
+		" Elapsed\n";
+	LogInfo.LogSeparator('=');
+
+	LogInfo.LogSeparator('=');
+	LogInfo.LogLiteral(std::string(
+		Length_TimeSpec + 1 + LogLevelTextMaxLength + 1 + 11 + 1, ' ') +
+		"Ending Log File: " + log_file_name);
+	LogInfo.LogSeparator('=');
+
+	LogInfo.LogSeparator('*');
+	LogInfo.LogSeparator('*');
+	LogInfo.LogLiteral(CenterForLogSep("E N D   O F   L O G   F I L E"));
+	LogInfo.LogSeparator('*');
+	LogInfo.LogSeparator('*');
+}
+// ////////////////////////////////////////////////////////////////////////////
+
+// ////////////////////////////////////////////////////////////////////////////
+void RunApp(int argc, char **argv, const std::string &log_file_name,
+	const MLB::Utility::TimeSpec &start_time)
+{
+	using namespace MLB::Utility;
+
+	RsrcUsage start_rusage;
+
+	try {
+		start_rusage.GetRsrcUsage();
+		LogFileStart(argc, argv, log_file_name, start_time);
+		CriticalEventHandler event_handler;
+		LogInfo << "Waiting for SIGINT or SIGTERM to exit ...\n";
+		while (!event_handler.GetFlag())
+			SleepMilliSecs(100);
+		LogInfo << "Exiting due to receipt of a signal.\n";
+	}
+	catch (const std::exception &except) {
+		try {
+			LogFatal << "Exiting due to a fatal error: " << except.what() << '\n';
+			LogFileEnd(start_rusage, log_file_name, start_time);
+		}
+		catch (...) {
+		}
+		throw;
+	}
+
+	LogFileEnd(start_rusage, log_file_name, start_time);
+}
+// ////////////////////////////////////////////////////////////////////////////
+
+} // Anonymous namespace
+
+// ////////////////////////////////////////////////////////////////////////////
+int main(int argc, char **argv)
+{
+	using namespace MLB::Utility;
+
+	int return_code = EXIT_SUCCESS;
+
+	try {
+		const char *prog_name = GetFileNamePortion(argv[0]);
+		const char *argv_ptr  = HasCmdLineHelp(argc, argv, 1);
+		if (argv_ptr) {
+			std::cout << "\nHelp request with '" << argv_ptr << "' noted ...\n" <<
+				"   " << prog_name <<
+				" { --help | [ <whatever> [ <whatever> ... ] ] }\n\n";
+		}
+		else {
+			TimeSpec      start_time(TimeSpec::Now().GetUnderlyingRef());
+			std::string   log_file_name(CreateLogFileName(prog_name, start_time));
+			LogHandlerPtr my_log_handler(new LogHandlerFile(log_file_name));
+			MyLogManager.HandlerInstall(my_log_handler);
+			RunApp(argc, argv, log_file_name, start_time);
+		}
+	}
+	catch (const std::exception &except) {
+		return_code = EXIT_FAILURE;
+		std::cerr << "\n\nERROR: " << except.what() << std::endl;
+	}
+
+	return(return_code);
+}
+// ////////////////////////////////////////////////////////////////////////////
+
+#endif // #ifdef TEST_MAIN
+
+
